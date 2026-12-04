@@ -5,20 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080d18">
-    <title>JARVIS AI</title>
+    <title>SANTO AI ASSISTANT</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top-bar">
     <div class="brand">
-        <div class="brand-icon">J</div>
+        <div class="brand-icon">S</div>
         <div>
-            <h1>JARVIS</h1>
-            <span>PERSONAL AI ASSISTANT</span>
+            <h1>SANTO</h1>
+            <span>AI ASSISTANT</span>
         </div>
     </div>
-
     <div class="status">
         <span class="status-dot"></span>
         ONLINE
@@ -28,16 +27,16 @@
 <main class="app-container">
 
     <section class="welcome">
-        <div class="orb">J</div>
+        <div class="orb">S</div>
         <h2>How can I help you?</h2>
         <p>Your intelligent assistant is ready.</p>
     </section>
 
     <section id="chat-box" class="chat-box">
         <div class="message ai-message">
-            <div class="avatar">J</div>
+            <div class="avatar">S</div>
             <div class="bubble">
-                Hello! I'm JARVIS. How can I assist you today?
+                Hello! I'm SANTO AI ASSISTANT. How can I assist you today?
             </div>
         </div>
     </section>
@@ -49,12 +48,7 @@
 
     <form id="chat-form" class="input-area">
 
-        <button
-            type="button"
-            id="attach-btn"
-            title="Attach file"
-            aria-label="Attach file"
-        >+</button>
+        <button type="button" id="attach-btn" title="Attach file">+</button>
 
         <input
             type="file"
@@ -68,7 +62,7 @@
         <input
             type="text"
             id="message"
-            placeholder="Message JARVIS..."
+            placeholder="Message SANTO..."
             autocomplete="off"
         >
 
@@ -77,7 +71,7 @@
     </form>
 
     <p class="footer-note">
-        JARVIS AI - Always ready to assist
+        SANTO AI ASSISTANT - Always ready to assist
     </p>
 
 </main>
@@ -105,7 +99,7 @@
         if (type === "ai") {
             const avatar = document.createElement("div");
             avatar.className = "avatar";
-            avatar.textContent = "J";
+            avatar.textContent = "S";
             message.appendChild(avatar);
         }
 
@@ -120,13 +114,10 @@
 
     function speak(text) {
         const reply = String(text || "").trim();
-
         if (!reply) return;
 
-        if (
-            window.AndroidBridge &&
-            typeof window.AndroidBridge.speak === "function"
-        ) {
+        if (window.AndroidBridge &&
+            typeof window.AndroidBridge.speak === "function") {
             try {
                 window.AndroidBridge.speak(reply);
                 return;
@@ -139,10 +130,8 @@
             window.speechSynthesis.cancel();
 
             const speech = new SpeechSynthesisUtterance(reply);
-
             speech.lang = /[\u0980-\u09FF]/.test(reply)
-                ? "bn-BD"
-                : "en-US";
+                ? "bn-BD" : "en-US";
 
             speech.rate = 1;
             speech.pitch = 1;
@@ -152,12 +141,10 @@
         }
     }
 
-    // ATTACH FILE
     attachBtn.addEventListener("click", () => {
         fileInput.click();
     });
 
-    // FILE SELECTED
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
 
@@ -170,36 +157,29 @@
         }
 
         selectedFile = file;
-
         fileName.textContent = "📎 " + file.name;
         filePreview.hidden = false;
     });
 
-    // REMOVE FILE
     removeFile.addEventListener("click", () => {
         selectedFile = null;
         fileInput.value = "";
         filePreview.hidden = true;
     });
 
-    // SEND MESSAGE
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
         const message = input.value.trim();
 
-        if ((!message && !selectedFile) || sendBtn.disabled) {
-            return;
-        }
+        if ((!message && !selectedFile) || sendBtn.disabled) return;
 
         const fileToSend = selectedFile;
 
         if (fileToSend) {
             addMessage(
                 "📎 " + fileToSend.name +
-                (message
-                    ? "\n" + message
-                    : "\nPlease analyze this file."),
+                (message ? "\n" + message : "\nPlease analyze this file."),
                 "user"
             );
         } else {
@@ -220,11 +200,10 @@
 
         const avatar = document.createElement("div");
         avatar.className = "avatar";
-        avatar.textContent = "J";
+        avatar.textContent = "S";
 
         const bubble = document.createElement("div");
         bubble.className = "bubble";
-
         bubble.textContent = fileToSend
             ? "Analyzing your file..."
             : "Thinking...";
@@ -240,11 +219,9 @@
                 const formData = new FormData();
 
                 formData.append("file", fileToSend);
-
                 formData.append(
                     "message",
-                    message ||
-                    "Analyze this file and explain its contents."
+                    message || "Analyze this file and explain its contents."
                 );
 
                 response = await fetch(API_URL + "/analyze", {
@@ -265,9 +242,7 @@
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(
-                    data.detail || "Request failed."
-                );
+                throw new Error(data.detail || "Request failed.");
             }
 
             loading.remove();
@@ -279,11 +254,7 @@
 
         } catch (error) {
             loading.remove();
-
-            addMessage(
-                "Error: " + error.message,
-                "ai"
-            );
+            addMessage("Error: " + error.message, "ai");
 
         } finally {
             sendBtn.disabled = false;
@@ -293,13 +264,11 @@
         }
     });
 
-    // VOICE RECOGNITION
     const SpeechRecognition =
         window.SpeechRecognition ||
         window.webkitSpeechRecognition;
 
     if (SpeechRecognition) {
-
         const recognition = new SpeechRecognition();
 
         recognition.lang = "bn-BD";
@@ -311,10 +280,7 @@
                 recognition.start();
                 micBtn.textContent = "LISTENING";
             } catch (error) {
-                addMessage(
-                    "Microphone is already active.",
-                    "ai"
-                );
+                addMessage("Microphone is already active.", "ai");
             }
         });
 
@@ -324,10 +290,7 @@
         };
 
         recognition.onerror = () => {
-            addMessage(
-                "Voice recognition failed.",
-                "ai"
-            );
+            addMessage("Voice recognition failed.", "ai");
         };
 
         recognition.onend = () => {
