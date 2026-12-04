@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d18">
+    <title>JARVIS AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="brand">
+            <div class="brand-icon">J</div>
+            <div>
+                <h1>JARVIS</h1>
+                <span>PERSONAL AI ASSISTANT</span>
+            </div>
+        </div>
+        <div class="status">
+            <span class="status-dot"></span>
+            ONLINE
+        </div>
+    </header>
+
+    <main class="app-container">
+        <section class="welcome">
+            <div class="orb">J</div>
+            <h2>How can I help you?</h2>
+            <p>Your intelligent assistant is ready.</p>
+        </section>
+
+        <section id="chat-box" class="chat-box">
+            <div class="message ai-message">
+                <div class="avatar">J</div>
+                <div class="bubble">
+                    Hello! I'm JARVIS. How can I assist you today?
+                </div>
+            </div>
+        </section>
+
+        <form id="chat-form" class="input-area">
+            <button type="button" id="mic-btn" aria-label="Start voice input">MIC</button>
+
+            <input
+                type="text"
+                id="message"
+                placeholder="Message JARVIS..."
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="send-btn" aria-label="Send message">
+                SEND
+            </button>
+        </form>
+
+        <p class="footer-note">JARVIS AI - Always ready to assist</p>
+    </main>
+
+    <script>
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("message");
+        const chatBox = document.getElementById("chat-box");
+        const sendBtn = document.getElementById("send-btn");
+        const micBtn = document.getElementById("mic-btn");
+
+        function addMessage(text, type) {
+            const message = document.createElement("div");
+            message.className = `message ${type}-message`;
+
+            if (type === "ai") {
+                const avatar = document.createElement("div");
+                avatar.className = "avatar";
+                avatar.textContent = "J";
+                message.appendChild(avatar);
+            }
+
+            const bubble = document.createElement("div");
+            bubble.className = "bubble";
+            bubble.textContent = text;
+
+            message.appendChild(bubble);
+            chatBox.appendChild(message);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // JARVIS Voice Response
+        function speak(text) {
+            if (!("speechSynthesis" in window)) return;
+
+            window.speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(text);
+
+            speech.lang = /[\u0980-\u09FF]/.test(text)
+                ? "bn-BD"
+                : "en-US";
+
+            speech.rate = 1;
+            speech.pitch = 1;
+            speech.volume = 1;
+
+            window.speechSynthesis.speak(speech);
+        }
+
+        // Send text message and receive text + voice
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const message = input.value.trim();
+            if (!message || sendBtn.disabled) return;
+
+            addMessage(message, "user");
+            input.value = "";
+            sendBtn.disabled = true;
+
+            const loading = document.createElement("div");
+            loading.className = "message ai-message";
+
+            const avatar = document.createElement("div");
+            avatar.className = "avatar";
+            avatar.textContent = "J";
+
+            const bubble = document.createElement("div");
+            bubble.className = "bubble";
+            bubble.textContent = "Thinking...";
+
+            loading.append(avatar, bubble);
+            chatBox.appendChild(loading);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch("http://127.0.0.1:8000/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Request failed.");
+                }
+
+                loading.remove();
+
+                const reply = data.reply || "No response received.";
+
+                addMessage(reply, "ai");
+                speak(reply);
+
+            } catch (error) {
+                loading.remove();
+                addMessage("Connection failed: " + error.message, "ai");
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        });
+
+        // Microphone Voice Input
+        const SpeechRecognition =
+            window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+
+            recognition.lang = "bn-BD";
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            micBtn.addEventListener("click", () => {
+                try {
+                    recognition.start();
+                    micBtn.textContent = "LISTENING";
+                } catch (error) {
+                    addMessage("Microphone is already active.", "ai");
+                }
+            });
+
+            recognition.onresult = (event) => {
+                input.value = event.results[0][0].transcript;
+                form.requestSubmit();
+            };
+
+            recognition.onerror = () => {
+                addMessage("Voice recognition failed. Please try again.", "ai");
+            };
+
+            recognition.onend = () => {
+                micBtn.textContent = "MIC";
+            };
+
+        } else {
+            micBtn.disabled = true;
+            micBtn.textContent = "N/A";
+            micBtn.title = "Voice input is not supported by this browser.";
+        }
+    </script>
+
+</body>
+</html>
