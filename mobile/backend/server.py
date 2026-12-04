@@ -1,6 +1,5 @@
 
 import os
-import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -31,6 +30,11 @@ class ChatRequest(BaseModel):
     message: str
 
 
+# Create Gemini client only once and reuse it
+api_key = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key) if api_key else None
+
+
 @app.get("/")
 def home():
     return {
@@ -46,9 +50,8 @@ def health():
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
-    api_key = os.getenv("GEMINI_API_KEY")
 
-    if not api_key:
+    if client is None:
         raise HTTPException(
             status_code=500,
             detail="Gemini API key is not configured."
@@ -60,41 +63,33 @@ async def chat(request: ChatRequest):
             detail="Message cannot be empty."
         )
 
-    client = genai.Client(api_key=api_key)
-
-    for attempt in range(2):
-        try:
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=request.message,
-                config=types.GenerateContentConfig(
-                    system_instruction=(
-                        "You are JARVIS, a sharp and efficient AI assistant. "
-                        "Be calm, direct, professional and helpful. "
-                        "Detect the language used in the user's latest message. "
-                        "If the user writes or speaks in Bengali, "
-                        "reply entirely in natural Bengali. "
-                        "If the user writes in English, "
-                        "reply entirely in English. "
-                        "Never reply in English when the user uses Bengali. "
-                        "Do not mix Bengali and English unless the user does so. "
-                        "Always follow the language of the latest user message."
-                    )
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=request.message,
+            config=types.GenerateContentConfig(
+                system_instruction=(
+                    "You are JARVIS, a sharp and efficient AI assistant. "
+                    "Be calm, direct, professional and helpful. "
+                    "Detect the language used in the user's latest message. "
+                    "If the user writes or speaks in Bengali, "
+                    "reply entirely in natural Bengali. "
+                    "If the user writes in English, "
+                    "reply entirely in English. "
+                    "Never reply in English when the user uses Bengali. "
+                    "Do not mix Bengali and English unless the user does so. "
+                    "Always follow the language of the latest user message. "
+                    "Keep answers concise and direct."
                 )
             )
+        )
 
-            return {
-                "reply": response.text or "I could not generate a response."
-            }
+        return {
+            "reply": response.text or "I could not generate a response."
+        }
 
-        except Exception as error:
-            error_text = str(error)
-
-            if attempt == 0 and ("503" in error_text or "429" in error_text):
-                time.sleep(2)
-                continue
-
-            raise HTTPException(
-                status_code=503,
-                detail=f"AI request failed: {error_text}"
-            )
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"AI request failed: {str(error)}"
+        )
