@@ -10,217 +10,335 @@
 </head>
 <body>
 
-    <header class="top-bar">
-        <div class="brand">
-            <div class="brand-icon">J</div>
-            <div>
-                <h1>JARVIS</h1>
-                <span>PERSONAL AI ASSISTANT</span>
+<header class="top-bar">
+    <div class="brand">
+        <div class="brand-icon">J</div>
+        <div>
+            <h1>JARVIS</h1>
+            <span>PERSONAL AI ASSISTANT</span>
+        </div>
+    </div>
+
+    <div class="status">
+        <span class="status-dot"></span>
+        ONLINE
+    </div>
+</header>
+
+<main class="app-container">
+
+    <section class="welcome">
+        <div class="orb">J</div>
+        <h2>How can I help you?</h2>
+        <p>Your intelligent assistant is ready.</p>
+    </section>
+
+    <section id="chat-box" class="chat-box">
+        <div class="message ai-message">
+            <div class="avatar">J</div>
+            <div class="bubble">
+                Hello! I'm JARVIS. How can I assist you today?
             </div>
         </div>
-        <div class="status">
-            <span class="status-dot"></span>
-            ONLINE
-        </div>
-    </header>
+    </section>
 
-    <main class="app-container">
-        <section class="welcome">
-            <div class="orb">J</div>
-            <h2>How can I help you?</h2>
-            <p>Your intelligent assistant is ready.</p>
-        </section>
+    <div id="file-preview" class="file-preview" hidden>
+        <span id="file-name"></span>
+        <button type="button" id="remove-file">×</button>
+    </div>
 
-        <section id="chat-box" class="chat-box">
-            <div class="message ai-message">
-                <div class="avatar">J</div>
-                <div class="bubble">
-                    Hello! I'm JARVIS. How can I assist you today?
-                </div>
-            </div>
-        </section>
+    <form id="chat-form" class="input-area">
 
-        <form id="chat-form" class="input-area">
-            <button type="button" id="mic-btn">MIC</button>
+        <button
+            type="button"
+            id="attach-btn"
+            title="Attach file"
+            aria-label="Attach file"
+        >+</button>
 
-            <input
-                type="text"
-                id="message"
-                placeholder="Message JARVIS..."
-                autocomplete="off"
-                required
-            >
+        <input
+            type="file"
+            id="file-input"
+            accept="image/*,.pdf,.txt,.csv,.json,.md,.docx"
+            hidden
+        >
 
-            <button type="submit" id="send-btn">SEND</button>
-        </form>
+        <button type="button" id="mic-btn">MIC</button>
 
-        <p class="footer-note">JARVIS AI - Always ready to assist</p>
-    </main>
+        <input
+            type="text"
+            id="message"
+            placeholder="Message JARVIS..."
+            autocomplete="off"
+        >
 
-    <script>
-        const form = document.getElementById("chat-form");
-        const input = document.getElementById("message");
-        const chatBox = document.getElementById("chat-box");
-        const sendBtn = document.getElementById("send-btn");
-        const micBtn = document.getElementById("mic-btn");
+        <button type="submit" id="send-btn">SEND</button>
 
-        function addMessage(text, type) {
-            const message = document.createElement("div");
-            message.className = `message ${type}-message`;
+    </form>
 
-            if (type === "ai") {
-                const avatar = document.createElement("div");
-                avatar.className = "avatar";
-                avatar.textContent = "J";
-                message.appendChild(avatar);
-            }
+    <p class="footer-note">
+        JARVIS AI - Always ready to assist
+    </p>
 
-            const bubble = document.createElement("div");
-            bubble.className = "bubble";
-            bubble.textContent = text;
+</main>
 
-            message.appendChild(bubble);
-            chatBox.appendChild(message);
-            chatBox.scrollTop = chatBox.scrollHeight;
-        }
+<script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("message");
+    const chatBox = document.getElementById("chat-box");
+    const sendBtn = document.getElementById("send-btn");
+    const micBtn = document.getElementById("mic-btn");
+    const attachBtn = document.getElementById("attach-btn");
+    const fileInput = document.getElementById("file-input");
+    const filePreview = document.getElementById("file-preview");
+    const fileName = document.getElementById("file-name");
+    const removeFile = document.getElementById("remove-file");
 
-        // Android native voice + browser fallback
-        function speak(text) {
-            const reply = String(text || "").trim();
+    const API_URL = "https://mark-xxxix-or-1.onrender.com";
 
-            if (!reply) return;
+    let selectedFile = null;
 
-            if (window.AndroidBridge &&
-                typeof window.AndroidBridge.speak === "function") {
+    function addMessage(text, type) {
+        const message = document.createElement("div");
+        message.className = `message ${type}-message`;
 
-                try {
-                    window.AndroidBridge.speak(reply);
-                    console.log("Android voice called");
-                    return;
-                } catch (error) {
-                    console.error("Android voice error:", error);
-                }
-            }
-
-            if ("speechSynthesis" in window) {
-                window.speechSynthesis.cancel();
-
-                const speech = new SpeechSynthesisUtterance(reply);
-
-                speech.lang = /[\u0980-\u09FF]/.test(reply)
-                    ? "bn-BD"
-                    : "en-US";
-
-                speech.rate = 1;
-                speech.pitch = 1;
-                speech.volume = 1;
-
-                window.speechSynthesis.speak(speech);
-            }
-        }
-
-        // Chat system
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-
-            const message = input.value.trim();
-
-            if (!message || sendBtn.disabled) return;
-
-            addMessage(message, "user");
-
-            input.value = "";
-            sendBtn.disabled = true;
-
-            const loading = document.createElement("div");
-            loading.className = "message ai-message";
-
+        if (type === "ai") {
             const avatar = document.createElement("div");
             avatar.className = "avatar";
             avatar.textContent = "J";
+            message.appendChild(avatar);
+        }
 
-            const bubble = document.createElement("div");
-            bubble.className = "bubble";
-            bubble.textContent = "Thinking...";
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
 
-            loading.append(avatar, bubble);
-            chatBox.appendChild(loading);
+        message.appendChild(bubble);
+        chatBox.appendChild(message);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
 
+    function speak(text) {
+        const reply = String(text || "").trim();
+
+        if (!reply) return;
+
+        if (
+            window.AndroidBridge &&
+            typeof window.AndroidBridge.speak === "function"
+        ) {
             try {
-                const response = await fetch(
-                    "https://mark-xxxix-or-1.onrender.com/chat",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({ message })
-                    }
+                window.AndroidBridge.speak(reply);
+                return;
+            } catch (error) {
+                console.error("Android voice error:", error);
+            }
+        }
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(reply);
+
+            speech.lang = /[\u0980-\u09FF]/.test(reply)
+                ? "bn-BD"
+                : "en-US";
+
+            speech.rate = 1;
+            speech.pitch = 1;
+            speech.volume = 1;
+
+            window.speechSynthesis.speak(speech);
+        }
+    }
+
+    // ATTACH FILE
+    attachBtn.addEventListener("click", () => {
+        fileInput.click();
+    });
+
+    // FILE SELECTED
+    fileInput.addEventListener("change", () => {
+        const file = fileInput.files[0];
+
+        if (!file) return;
+
+        if (file.size > 15 * 1024 * 1024) {
+            addMessage("File size must be under 15 MB.", "ai");
+            fileInput.value = "";
+            return;
+        }
+
+        selectedFile = file;
+
+        fileName.textContent = "📎 " + file.name;
+        filePreview.hidden = false;
+    });
+
+    // REMOVE FILE
+    removeFile.addEventListener("click", () => {
+        selectedFile = null;
+        fileInput.value = "";
+        filePreview.hidden = true;
+    });
+
+    // SEND MESSAGE
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const message = input.value.trim();
+
+        if ((!message && !selectedFile) || sendBtn.disabled) {
+            return;
+        }
+
+        const fileToSend = selectedFile;
+
+        if (fileToSend) {
+            addMessage(
+                "📎 " + fileToSend.name +
+                (message
+                    ? "\n" + message
+                    : "\nPlease analyze this file."),
+                "user"
+            );
+        } else {
+            addMessage(message, "user");
+        }
+
+        input.value = "";
+        selectedFile = null;
+        fileInput.value = "";
+        filePreview.hidden = true;
+
+        sendBtn.disabled = true;
+        attachBtn.disabled = true;
+        micBtn.disabled = true;
+
+        const loading = document.createElement("div");
+        loading.className = "message ai-message";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = "J";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        bubble.textContent = fileToSend
+            ? "Analyzing your file..."
+            : "Thinking...";
+
+        loading.append(avatar, bubble);
+        chatBox.appendChild(loading);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            let response;
+
+            if (fileToSend) {
+                const formData = new FormData();
+
+                formData.append("file", fileToSend);
+
+                formData.append(
+                    "message",
+                    message ||
+                    "Analyze this file and explain its contents."
                 );
 
-                const data = await response.json();
+                response = await fetch(API_URL + "/analyze", {
+                    method: "POST",
+                    body: formData
+                });
 
-                if (!response.ok) {
-                    throw new Error(data.detail || "Request failed.");
-                }
+            } else {
+                response = await fetch(API_URL + "/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ message })
+                });
+            }
 
-                loading.remove();
+            const data = await response.json();
 
-                const reply = data.reply || "No response received.";
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Request failed."
+                );
+            }
 
-                addMessage(reply, "ai");
+            loading.remove();
 
-                // Send reply to Android TTS
-                speak(reply);
+            const reply = data.reply || "No response received.";
 
+            addMessage(reply, "ai");
+            speak(reply);
+
+        } catch (error) {
+            loading.remove();
+
+            addMessage(
+                "Error: " + error.message,
+                "ai"
+            );
+
+        } finally {
+            sendBtn.disabled = false;
+            attachBtn.disabled = false;
+            micBtn.disabled = false;
+            input.focus();
+        }
+    });
+
+    // VOICE RECOGNITION
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+
+        const recognition = new SpeechRecognition();
+
+        recognition.lang = "bn-BD";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        micBtn.addEventListener("click", () => {
+            try {
+                recognition.start();
+                micBtn.textContent = "LISTENING";
             } catch (error) {
-                loading.remove();
-                addMessage("Connection failed: " + error.message, "ai");
-            } finally {
-                sendBtn.disabled = false;
-                input.focus();
+                addMessage(
+                    "Microphone is already active.",
+                    "ai"
+                );
             }
         });
 
-        // Microphone
-        const SpeechRecognition =
-            window.SpeechRecognition ||
-            window.webkitSpeechRecognition;
+        recognition.onresult = (event) => {
+            input.value = event.results[0][0].transcript;
+            form.requestSubmit();
+        };
 
-        if (SpeechRecognition) {
-            const recognition = new SpeechRecognition();
+        recognition.onerror = () => {
+            addMessage(
+                "Voice recognition failed.",
+                "ai"
+            );
+        };
 
-            recognition.lang = "bn-BD";
-            recognition.continuous = false;
-            recognition.interimResults = false;
+        recognition.onend = () => {
+            micBtn.textContent = "MIC";
+        };
 
-            micBtn.addEventListener("click", () => {
-                try {
-                    recognition.start();
-                    micBtn.textContent = "LISTENING";
-                } catch (error) {
-                    addMessage("Microphone is already active.", "ai");
-                }
-            });
-
-            recognition.onresult = (event) => {
-                input.value = event.results[0][0].transcript;
-                form.requestSubmit();
-            };
-
-            recognition.onerror = () => {
-                addMessage("Voice recognition failed.", "ai");
-            };
-
-            recognition.onend = () => {
-                micBtn.textContent = "MIC";
-            };
-
-        } else {
-            micBtn.disabled = true;
-            micBtn.textContent = "N/A";
-        }
-    </script>
+    } else {
+        micBtn.disabled = true;
+        micBtn.textContent = "N/A";
+    }
+</script>
 
 </body>
 </html>

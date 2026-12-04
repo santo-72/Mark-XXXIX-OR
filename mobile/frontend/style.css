@@ -161,6 +161,7 @@ body {
     line-height: 1.7;
     font-size: 14px;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .user-message {
@@ -252,6 +253,61 @@ body {
     cursor: not-allowed;
 }
 
+/* File Upload */
+
+#attach-btn {
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    border: 1px solid rgba(85,216,255,.25);
+    border-radius: 13px;
+    background: rgba(85,216,255,.1);
+    color: var(--cyan);
+    font-size: 25px;
+    cursor: pointer;
+    transition: .25s;
+}
+
+#attach-btn:hover {
+    background: rgba(85,216,255,.2);
+    box-shadow: 0 0 18px rgba(85,216,255,.15);
+}
+
+#attach-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.file-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    background: var(--panel);
+    border: 1px solid rgba(85,216,255,.2);
+    border-radius: 12px;
+    color: var(--cyan);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.file-preview[hidden] {
+    display: none;
+}
+
+#remove-file {
+    border: none;
+    background: transparent;
+    color: #ff7777;
+    font-size: 23px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Footer */
+
 .footer-note {
     text-align: center;
     color: #53677e;
@@ -274,6 +330,7 @@ body {
 /* Mobile */
 
 @media (max-width: 600px) {
+
     .top-bar {
         padding: 18px;
     }
@@ -308,5 +365,15 @@ body {
     #message {
         padding: 10px 5px;
         font-size: 13px;
+    }
+
+    #attach-btn,
+    #mic-btn,
+    #send-btn {
+        width: 40px;
+        min-width: 40px;
+        height: 42px;
+        padding: 0;
+        font-size: 10px;
     }
 }
