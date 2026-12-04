@@ -41,7 +41,7 @@
         </section>
 
         <form id="chat-form" class="input-area">
-            <button type="button" id="mic-btn" aria-label="Start voice input">MIC</button>
+            <button type="button" id="mic-btn">MIC</button>
 
             <input
                 type="text"
@@ -51,9 +51,7 @@
                 required
             >
 
-            <button type="submit" id="send-btn" aria-label="Send message">
-                SEND
-            </button>
+            <button type="submit" id="send-btn">SEND</button>
         </form>
 
         <p class="footer-note">JARVIS AI - Always ready to assist</p>
@@ -86,39 +84,51 @@
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
-        // Native Android Voice + Browser fallback
+        // Android native voice + browser fallback
         function speak(text) {
+            const reply = String(text || "").trim();
+
+            if (!reply) return;
+
             if (window.AndroidBridge &&
                 typeof window.AndroidBridge.speak === "function") {
-                window.AndroidBridge.speak(text);
-                return;
+
+                try {
+                    window.AndroidBridge.speak(reply);
+                    console.log("Android voice called");
+                    return;
+                } catch (error) {
+                    console.error("Android voice error:", error);
+                }
             }
 
-            if (!("speechSynthesis" in window)) return;
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
 
-            window.speechSynthesis.cancel();
+                const speech = new SpeechSynthesisUtterance(reply);
 
-            const speech = new SpeechSynthesisUtterance(text);
+                speech.lang = /[\u0980-\u09FF]/.test(reply)
+                    ? "bn-BD"
+                    : "en-US";
 
-            speech.lang = /[\u0980-\u09FF]/.test(text)
-                ? "bn-BD"
-                : "en-US";
+                speech.rate = 1;
+                speech.pitch = 1;
+                speech.volume = 1;
 
-            speech.rate = 1;
-            speech.pitch = 1;
-            speech.volume = 1;
-
-            window.speechSynthesis.speak(speech);
+                window.speechSynthesis.speak(speech);
+            }
         }
 
-        // Send message and receive text + voice
+        // Chat system
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
 
             const message = input.value.trim();
+
             if (!message || sendBtn.disabled) return;
 
             addMessage(message, "user");
+
             input.value = "";
             sendBtn.disabled = true;
 
@@ -135,7 +145,6 @@
 
             loading.append(avatar, bubble);
             chatBox.appendChild(loading);
-            chatBox.scrollTop = chatBox.scrollHeight;
 
             try {
                 const response = await fetch(
@@ -160,6 +169,8 @@
                 const reply = data.reply || "No response received.";
 
                 addMessage(reply, "ai");
+
+                // Send reply to Android TTS
                 speak(reply);
 
             } catch (error) {
@@ -171,7 +182,7 @@
             }
         });
 
-        // Microphone Voice Input
+        // Microphone
         const SpeechRecognition =
             window.SpeechRecognition ||
             window.webkitSpeechRecognition;
@@ -198,10 +209,7 @@
             };
 
             recognition.onerror = () => {
-                addMessage(
-                    "Voice recognition failed. Please try again.",
-                    "ai"
-                );
+                addMessage("Voice recognition failed.", "ai");
             };
 
             recognition.onend = () => {
