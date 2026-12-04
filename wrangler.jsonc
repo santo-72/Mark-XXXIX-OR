@@ -1,0 +1,7 @@
+{
+  "name": "jarvis-frontend",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./mobile/frontend"
+  }
+}
